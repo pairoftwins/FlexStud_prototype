@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlexStud — Hyper-Local Student Micro-Task Platform</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+              900: '#4c1d95',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-transition {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-purple-200 selection:text-purple-900">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Top Navigation & Presentation Role Switcher -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-purple-200">
+              <i data-lucide="zap" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xl font-extrabold tracking-tight text-slate-900">Flex<span class="text-purple-600">Stud</span></span>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-700">
+                  Prototype v1.0
+                </span>
+              </div>
+              <p class="text-xs text-slate-500">Hyper-Local Student Micro-Task Platform</p>
+            </div>
+          </div>
+
+          <!-- Quick Demo Reset Button on Mobile -->
+          <button onclick="resetDemoData()" title="Reset Presentation Data" class="md:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Reset
+          </button>
+        </div>
+
+        <!-- Role Switcher Tabs (Presenter Control) -->
+        <nav aria-label="Role Switcher" class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto">
+          <button id="tab-student" onclick="switchRole('student')" class="tab-transition flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap bg-purple-600 text-white shadow-sm">
+            <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+            <span>Student View</span>
+          </button>
+          <button id="tab-business" onclick="switchRole('business')" class="tab-transition flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-slate-900">
+            <i data-lucide="store" class="w-4 h-4"></i>
+            <span>Local Business View</span>
+            <span id="business-badge-count" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">2</span>
+          </button>
+          <button id="tab-admin" onclick="switchRole('admin')" class="tab-transition flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-slate-900">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Admin / Business Model</span>
+          </button>
+        </nav>
+
+        <!-- Desktop Reset Demo Button -->
+        <div class="hidden md:flex items-center gap-2">
+          <button onclick="resetDemoData()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-purple-700 bg-slate-100 hover:bg-purple-50 border border-slate-200 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Reset Demo
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: STUDENT VIEW                                      -->
+    <!-- ========================================================= -->
+    <section id="view-student" class="animate-view space-y-6">
+      <!-- Student Profile Banner -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 px-6 py-5 text-white">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center text-xl font-bold shrink-0">
+                MS
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h1 class="text-xl sm:text-2xl font-bold">Joana Mae Malunes</h1>
+                  <span id="student-tier-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/20 text-white border border-white/30">
+                    Standard Free Tier
+                  </span>
+                </div>
+                <p class="text-purple-100 text-xs sm:text-sm mt-0.5">
+                  2nd Year BS Information Technology • Quezon City Campus • Verified Student ID
+                </p>
+              </div>
+            </div>
+
+            <!-- Interactive Free vs FlexStud Pro Toggle -->
+            <div class="bg-purple-900/40 border border-white/20 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="text-xs">
+                <div class="font-semibold text-white flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                  <span>Membership Tier Demo</span>
+                </div>
+                <p id="student-tier-perk-text" class="text-purple-200 mt-0.5">
+                  Standard 8% service fee • Regular task feed access
+                </p>
+              </div>
+              <button id="toggle-student-pro-btn" onclick="toggleStudentPro()" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-purple-700 hover:bg-purple-50 shadow-sm transition shrink-0">
+                Upgrade to FlexStud Pro
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Student Metrics Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-slate-50/70">
+          <div class="p-4">
+            <p class="text-xs font-medium text-slate-500">Matched Nearby Tasks</p>
+            <p id="stat-matched-count" class="text-xl font-extrabold text-emerald-600 mt-0.5">0</p>
+          </div>
+          <div class="p-4">
+            <p class="text-xs font-medium text-slate-500">Active / Applied</p>
+            <p id="stat-active-apps" class="text-xl font-extrabold text-purple-600 mt-0.5">0</p>
+          </div>
+          <div class="p-4">
+            <p class="text-xs font-medium text-slate-500">Completed Tasks</p>
+            <p id="stat-student-completed" class="text-xl font-extrabold text-slate-800 mt-0.5">0</p>
+          </div>
+          <div class="p-4">
+            <p class="text-xs font-medium text-slate-500">Net Student Earnings</p>
+            <p id="stat-student-earnings" class="text-xl font-extrabold text-slate-900 mt-0.5">₱0.00</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main 2-Column Student Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Availability Selector & Active Task Tracker (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          <!-- Weekly Class & Free Availability Selector -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="calendar-clock" class="w-4 h-4 text-purple-600"></i>
+                  My Weekly Free Availability
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  Toggle your open windows around class schedules to highlight matching micro-tasks.
+                </p>
+              </div>
+              <span class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-100">
+                Auto-Match ON
+              </span>
+            </div>
+
+            <div id="availability-slots-container" class="space-y-2.5 mt-4">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- My Applications & Active Tasks Tracker -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="briefcase" class="w-4 h-4 text-purple-600"></i>
+                My Applications & Active Tasks
+              </h2>
+              <span class="text-xs text-slate-500">Live Status</span>
+            </div>
+            <div id="student-applications-list" class="space-y-3">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Available Micro-Tasks Nearby Feed (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="map-pin" class="w-5 h-5 text-purple-600"></i>
+                  Available Micro-Tasks Nearby
+                </h2>
+                <p class="text-xs text-slate-500">
+                  Hyper-local short-term opportunities within 2.5 km of your campus & home
+                </p>
+              </div>
+
+              <!-- Filter Toggle -->
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <input id="filter-schedule-only" type="checkbox" onchange="renderStudentView()" class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500" />
+                <span class="text-xs font-semibold text-slate-700">Only show schedule fits</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Task Cards Container -->
+          <div id="student-tasks-feed" class="space-y-4">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: LOCAL BUSINESS VIEW                               -->
+    <!-- ========================================================= -->
+    <section id="view-business" class="hidden animate-view space-y-6">
+      <!-- Business Profile Header -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-purple-100 text-purple-700 border border-purple-200 flex items-center justify-center shrink-0">
+              <i data-lucide="coffee" class="w-7 h-7"></i>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Kape Lokal & Roastery</h1>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                  <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+                  Verified Local Business
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Commonwealth Ave., Quezon City • Micro-Enterprise Partner • Average Student Rating: 4.9 ★
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200">
+            <div>
+              <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Platform Fee Rate</p>
+              <p class="text-sm font-bold text-slate-900">8% Per Completed Task</p>
+            </div>
+            <div class="h-8 w-px bg-slate-200"></div>
+            <div>
+              <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Business Plan</p>
+              <p class="text-sm font-bold text-purple-700">Partner Pro</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Business 2-Column Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Post a New Micro-Task Form (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-purple-600"></i>
+              Post a New Micro-Task
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Newly posted tasks appear immediately in the Student View feed.
+            </p>
+          </div>
+
+          <form id="post-task-form" onsubmit="handlePostTask(event)" class="space-y-4">
+            <div>
+              <label for="task-title" class="block text-xs font-semibold text-slate-700 mb-1">Task Title</label>
+              <input id="task-title" type="text" required placeholder="e.g., Weekend Pop-Up Booth Cashier" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="task-business" class="block text-xs font-semibold text-slate-700 mb-1">Business Name</label>
+                <input id="task-business" type="text" required value="Kape Lokal & Roastery" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              </div>
+              <div>
+                <label for="task-distance" class="block text-xs font-semibold text-slate-700 mb-1">Distance from Campus</label>
+                <input id="task-distance" type="text" required value="0.6 km away" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="task-slot" class="block text-xs font-semibold text-slate-700 mb-1">Schedule / Availability Window</label>
+              <select id="task-slot" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <option value="mwf-afternoon">Mon / Wed / Fri • 1:00 PM - 5:00 PM</option>
+                <option value="tth-afternoon">Tue / Thu • 3:00 PM - 7:00 PM</option>
+                <option value="sat-fullday" selected>Saturday • 8:00 AM - 5:00 PM</option>
+                <option value="sun-morning">Sunday • 9:00 AM - 1:00 PM</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="task-pay" class="block text-xs font-semibold text-slate-700 mb-1">Task Payout (PHP ₱)</label>
+                <input id="task-pay" type="number" min="150" step="50" required value="650" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              </div>
+              <div>
+                <label for="task-skills" class="block text-xs font-semibold text-slate-700 mb-1">Required Skills</label>
+                <input id="task-skills" type="text" required placeholder="e.g., POS, Customer Service" value="Customer Service, POS" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              </div>
+            </div>
+
+            <!-- Recurring Monthly Block Checkbox -->
+            <div class="bg-purple-50/80 border border-purple-200/80 rounded-xl p-3.5">
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input id="task-recurring" type="checkbox" class="mt-0.5 w-4 h-4 rounded text-purple-600 focus:ring-purple-500" />
+                <div>
+                  <span class="text-xs font-bold text-purple-900 block">Offer as Recurring Monthly Block</span>
+                  <span class="text-[11px] text-purple-700 block mt-0.5">
+                    Provides predictable monthly income for students & reliable repeat support for your business.
+                  </span>
+                </div>
+              </label>
+            </div>
+
+            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm shadow-sm shadow-purple-200 flex items-center justify-center gap-2 transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              Publish Micro-Task to Student Feed
+            </button>
+          </form>
+        </div>
+
+        <!-- Right Column: Manage Applicants & Active Tasks (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="users" class="w-5 h-5 text-purple-600"></i>
+                  Manage Applicants & Active Tasks
+                </h2>
+                <p class="text-xs text-slate-500">
+                  Review verified schedule matches, accept students, and complete tasks to trigger fee logging.
+                </p>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                8% Platform Transaction Fee
+              </span>
+            </div>
+
+            <div id="business-tasks-list" class="space-y-4">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: ADMIN / BUSINESS MODEL VIEW                       -->
+    <!-- ========================================================= -->
+    <section id="view-admin" class="hidden animate-view space-y-6">
+      <!-- Banner Explaining Section 6 Business Model -->
+      <div class="bg-gradient-to-r from-slate-900 via-purple-950 to-slate-900 rounded-2xl p-6 text-white shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-200 border border-purple-400/30 mb-2">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              Section 6: Two-Part Revenue Model Visualization
+            </span>
+            <h1 class="text-xl sm:text-2xl font-bold">FlexStud Platform Feasibility & Revenue Dashboard</h1>
+            <p class="text-slate-300 text-xs sm:text-sm mt-1 max-w-2xl">
+              Live simulation tracking per-task transaction fees (8% standard rate) and optional recurring premium subscriptions for students and local businesses.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tasks Completed</span>
+            <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <p id="kpi-completed-tasks" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">0</p>
+          <p class="text-xs text-emerald-600 font-medium mt-1">Updates live when tasks finish</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Gross Task Volume</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <p id="kpi-gross-volume" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">₱0.00</p>
+          <p class="text-xs text-slate-500 mt-1">Total economic value generated</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Transaction Fee Revenue</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="trending-up" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <p id="kpi-fee-revenue" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-3">₱0.00</p>
+          <p class="text-xs text-slate-500 mt-1">Stream 1: Micro-task service fees</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Subscriptions</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+              <i data-lucide="crown" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <p id="kpi-subscriptions" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">18</p>
+          <p id="kpi-subscription-mrr" class="text-xs text-purple-600 font-semibold mt-1">Stream 2: ₱3,582/mo recurring</p>
+        </div>
+      </div>
+
+      <!-- Live Transaction Ledger Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="receipt" class="w-5 h-5 text-purple-600"></i>
+              Live Platform Transaction Ledger
+            </h2>
+            <p class="text-xs text-slate-500">
+              Audit trail of completed micro-tasks, student payouts, and FlexStud commission fees
+            </p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Real-Time Ledger
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th class="py-3.5 px-4">Task & Business</th>
+                <th class="py-3.5 px-4">Student Worker</th>
+                <th class="py-3.5 px-4">Work Type</th>
+                <th class="py-3.5 px-4 text-right">Gross Amount</th>
+                <th class="py-3.5 px-4 text-right">Student Payout</th>
+                <th class="py-3.5 px-4 text-right">Platform Fee</th>
+              </tr>
+            </thead>
+            <tbody id="admin-ledger-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Comparison: Standard vs Premium Tier (Two-Part Revenue Model) -->
+      <div class="space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Two-Part Monetization Structure (Standard vs. Premium)</h2>
+          <p class="text-xs text-slate-500">How FlexStud balances accessible free entry with sustainable subscription & transaction revenue</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Standard Tier Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Part 1: Pay-As-You-Go</span>
+                <span class="text-lg font-extrabold text-slate-900">₱0 <span class="text-xs font-normal text-slate-500">/ month</span></span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">Standard Free Tier</h3>
+              <p class="text-xs text-slate-500 mt-1">Zero upfront barrier for students and micro-businesses testing the platform.</p>
+
+              <ul class="mt-4 space-y-2.5 text-xs text-slate-700">
+                <li class="flex items-start gap-2">
+                  <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                  <span><strong>Students:</strong> Free profile, weekly class availability matching, and standard task applications (8% service fee upon payout).</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                  <span><strong>Local Businesses:</strong> Post on-demand micro-tasks and pay only when a task is successfully completed (8% transaction fee).</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                  <span><strong>Escrow-Style Tracking:</strong> Transparent payout and completion verification built in.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Premium Subscription Card -->
+          <div class="bg-gradient-to-br from-purple-50 via-white to-indigo-50 rounded-2xl border-2 border-purple-500 p-6 shadow-sm flex flex-col justify-between relative">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-600 text-white">Part 2: Optional Subscription</span>
+                <span class="text-lg font-extrabold text-purple-700">₱149–₱499 <span class="text-xs font-normal text-slate-500">/ month</span></span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">FlexStud Pro & Business Partner+</h3>
+              <p class="text-xs text-slate-600 mt-1">Predictable monthly recurring revenue (MRR) with high-value perks for active users.</p>
+
+              <ul class="mt-4 space-y-2.5 text-xs text-slate-700">
+                <li class="flex items-start gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-purple-600 shrink-0 mt-0.5"></i>
+                  <span><strong>Student Pro (₱149/mo):</strong> 0% service fee boost (keep 100% of task pay), priority match alerts, and early access to recurring monthly blocks.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-purple-600 shrink-0 mt-0.5"></i>
+                  <span><strong>Business Partner+ (₱499/mo):</strong> Reduced 4% transaction fee, featured task placement, and recurring monthly block scheduling templates.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-purple-600 shrink-0 mt-0.5"></i>
+                  <span><strong>Verified Talent Pool:</strong> Instant filtering by top-rated student reliability scores.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span><strong>FlexStud System</strong> • Research Proposal Interactive Prototype</span>
+      <span>Designed for Student Schedule-Matched Micro-Tasks & Local Business Support</span>
+    </div>
+  </footer>
+
+  <!-- Interactive Application State & Logic -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. INITIAL MOCK DATA & STATE
+    // ---------------------------------------------------------
+    const SCHEDULE_SLOTS = [
+      { id: 'mwf-afternoon', label: 'Mon / Wed / Fri', time: '1:00 PM - 5:00 PM', note: 'Post-lecture free window', active: true },
+      { id: 'tth-afternoon', label: 'Tue / Thu', time: '3:00 PM - 7:00 PM', note: 'Late afternoon open slot', active: true },
+      { id: 'sat-fullday', label: 'Saturday', time: '8:00 AM - 5:00 PM', note: 'Full weekend availability', active: true },
+      { id: 'sun-morning', label: 'Sunday', time: '9:00 AM - 1:00 PM', note: 'Reserved for study/church', active: false }
+    ];
+
+    const INITIAL_TASKS = [
+      {
+        id: 101,
+        title: 'Cafe Weekend Barista Support',
+        business: 'Kape Lokal & Roastery',
+        distance: '0.8 km away',
+        slotId: 'sat-fullday',
+        scheduleText: 'Saturday • 8:00 AM - 5:00 PM',
+        pay: 750,
+        skills: ['Customer Service', 'Food Handling', 'POS'],
+        isRecurring: false,
+        status: 'Applied', // Open | Applied | Accepted | Completed
+        applicantName: 'Maria Santos (BSIT - 3rd Yr)',
+        studentIsProAtCompletion: false
+      },
+      {
+        id: 102,
+        title: 'Monthly Recurring: Weekend Bookstore Assistant',
+        business: 'Pahina Indie Books QC',
+        distance: '1.1 km away',
+        slotId: 'sat-fullday',
+        scheduleText: 'Every Saturday (4x/mo) • 8:00 AM - 5:00 PM',
+        pay: 2800,
+        skills: ['Cataloging', 'Customer Assistance', 'Inventory'],
+        isRecurring: true,
+        status: 'Accepted',
+        applicantName: 'Maria Santos (BSIT - 3rd Yr)',
+        studentIsProAtCompletion: false
+      },
+      {
+        id: 103,
+        title: 'Inventory Encoding & Stock Count',
+        business: 'QuickMart Mini-Grocery',
+        distance: '0.5 km away',
+        slotId: 'mwf-afternoon',
+        scheduleText: 'Mon / Wed / Fri • 1:00 PM - 5:00 PM',
+        pay: 600,
+        skills: ['MS Excel', 'Data Entry', 'Attention to Detail'],
+        isRecurring: false,
+        status: 'Open',
+        applicantName: null,
+        studentIsProAtCompletion: false
+      },
+      {
+        id: 104,
+        title: 'Social Media Reels & Product Shoot',
+        business: 'Tala Artisanal Bakery',
+        distance: '1.4 km away',
+        slotId: 'tth-afternoon',
+        scheduleText: 'Tue / Thu • 3:00 PM - 7:00 PM',
+        pay: 850,
+        skills: ['CapCut / Reels', 'Mobile Photography', 'Content Creation'],
+        isRecurring: false,
+        status: 'Open',
+        applicantName: null,
+        studentIsProAtCompletion: false
+      },
+      {
+        id: 105,
+        title: 'Flyer Distribution & Sunday Event Setup',
+        business: 'Diliman Community Hub',
+        distance: '1.9 km away',
+        slotId: 'sun-morning',
+        scheduleText: 'Sunday • 9:00 AM - 1:00 PM',
+        pay: 500,
+        skills: ['Event Logistics', 'Communication'],
+        isRecurring: false,
+        status: 'Open',
+        applicantName: null,
+        studentIsProAtCompletion: false
+      }
+    ];
+
+    // Pre-populated historical completed transactions so the Admin view is rich immediately
+    const INITIAL_LEDGER = [
+      {
+        id: 'TXN-901',
+        taskTitle: 'POS System Menu Encoding',
+        business: 'Kape Lokal & Roastery',
+        studentName: 'Juan Dela Cruz (BSCS)',
+        isRecurring: false,
+        grossPay: 650,
+        feeRate: 0.08,
+        platformFee: 52,
+        studentPayout: 598
+      },
+      {
+        id: 'TXN-902',
+        taskTitle: 'Monthly Recurring: Social Media Scheduling',
+        business: 'Tala Artisanal Bakery',
+        studentName: 'Angela Reyes (BSBA)',
+        isRecurring: true,
+        grossPay: 2400,
+        feeRate: 0.08,
+        platformFee: 192,
+        studentPayout: 2208
+      },
+      {
+        id: 'TXN-903',
+        taskTitle: 'Afternoon Delivery & Packaging Prep',
+        business: 'QuickMart Mini-Grocery',
+        studentName: 'Carlo Mendoza (BSHM)',
+        isRecurring: false,
+        grossPay: 500,
+        feeRate: 0.08,
+        platformFee: 40,
+        studentPayout: 460
+      }
+    ];
+
+    let state = {
+      currentRole: 'student',
+      studentIsPro: false,
+      baseSubscriptions: 18,
+      slots: JSON.parse(JSON.stringify(SCHEDULE_SLOTS)),
+      tasks: JSON.parse(JSON.stringify(INITIAL_TASKS)),
+      ledger: JSON.parse(JSON.stringify(INITIAL_LEDGER))
+    };
+
+    // ---------------------------------------------------------
+    // 2. UTILITY FUNCTIONS
+    // ---------------------------------------------------------
+    function formatPHP(amount) {
+      return '₱' + Number(amount).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function showToast(title, message, type = 'purple') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderClass = type === 'emerald' ? 'border-emerald-500' : 'border-purple-600';
+      const iconColor = type === 'emerald' ? 'text-emerald-600' : 'text-purple-600';
+
+      toast.className = `pointer-events-auto bg-white border-l-4 ${borderClass} rounded-xl shadow-lg border border-slate-200 p-3.5 flex items-start gap-3 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <div class="${iconColor} mt-0.5 shrink-0">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-bold text-slate-900">${title}</p>
+          <p class="text-xs text-slate-600 mt-0.5">${message}</p>
+        </div>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function isTaskScheduleMatch(task) {
+      const slot = state.slots.find(s => s.id === task.slotId);
+      return slot ? slot.active : false;
+    }
+
+    // ---------------------------------------------------------
+    // 3. ROLE NAVIGATION & RESET
+    // ---------------------------------------------------------
+    function switchRole(role) {
+      state.currentRole = role;
+
+      // Update Tab Buttons
+      const tabs = ['student', 'business', 'admin'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if (t === role) {
+          btn.className = 'tab-transition flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap bg-purple-600 text-white shadow-sm';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'tab-transition flex-1 sm:flex-none flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-slate-900';
+          view.classList.add('hidden');
+        }
+      });
+
+      renderAll();
+    }
+
+    function resetDemoData() {
+      state.studentIsPro = false;
+      state.baseSubscriptions = 18;
+      state.slots = JSON.parse(JSON.stringify(SCHEDULE_SLOTS));
+      state.tasks = JSON.parse(JSON.stringify(INITIAL_TASKS));
+      state.ledger = JSON.parse(JSON.stringify(INITIAL_LEDGER));
+      renderAll();
+      showToast('Demo Reset Complete', 'All tasks, schedules, and ledger figures restored to default.');
+    }
+
+    // ---------------------------------------------------------
+    // 4. STUDENT ACTIONS
+    // ---------------------------------------------------------
+    function toggleStudentPro() {
+      state.studentIsPro = !state.studentIsPro;
+      renderAll();
+      if (state.studentIsPro) {
+        showToast('Upgraded to FlexStud Pro!', '0% student service fee & Priority Match activated.', 'purple');
+      } else {
+        showToast('Switched to Standard Free Tier', 'Standard 8% service fee applied to future tasks.');
+      }
+    }
+
+    function toggleAvailabilitySlot(slotId) {
+      const slot = state.slots.find(s => s.id === slotId);
+      if (slot) {
+        slot.active = !slot.active;
+        renderAll();
+        showToast(
+          slot.active ? 'Availability Added' : 'Availability Removed',
+          `${slot.label} (${slot.time}) updated for schedule matching.`,
+          slot.active ? 'emerald' : 'purple'
+        );
+      }
+    }
+
+    function applyToTask(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.status !== 'Open') return;
+
+      task.status = 'Applied';
+      task.applicantName = 'Maria Santos (BSIT - 3rd Yr)';
+      renderAll();
+      showToast('Application Submitted!', `You applied for "${task.title}". Switch to Business View to accept it.`, 'emerald');
+    }
+
+    function completeTask(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.status !== 'Accepted') return;
+
+      task.status = 'Completed';
+      task.studentIsProAtCompletion = state.studentIsPro;
+
+      // Calculate transaction fee (8% standard platform fee; if student is Pro, student gets 0% deduction while business fee still applies or 4% promo)
+      const platformFeeRate = state.studentIsPro ? 0.04 : 0.08;
+      const platformFee = Math.round(task.pay * platformFeeRate * 100) / 100;
+      const studentPayout = state.studentIsPro ? task.pay : Math.round((task.pay - platformFee) * 100) / 100;
+
+      state.ledger.unshift({
+        id: 'TXN-' + Math.floor(904 + Math.random() * 90),
+        taskTitle: task.title,
+        business: task.business,
+        studentName: 'Maria Santos (BSIT)',
+        isRecurring: task.isRecurring,
+        grossPay: task.pay,
+        feeRate: platformFeeRate,
+        platformFee: platformFee,
+        studentPayout: studentPayout
+      });
+
+      renderAll();
+      showToast(
+        'Task Marked Completed!',
+        `Payout ${formatPHP(studentPayout)} recorded. Fee (${formatPHP(platformFee)}) logged to Admin Dashboard.`,
+        'emerald'
+      );
+    }
+
+    // ---------------------------------------------------------
+    // 5. BUSINESS ACTIONS
+    // ---------------------------------------------------------
+    function handlePostTask(event) {
+      event.preventDefault();
+      const title = document.getElementById('task-title').value.trim();
+      const business = document.getElementById('task-business').value.trim();
+      const distance = document.getElementById('task-distance').value.trim();
+      const slotId = document.getElementById('task-slot').value;
+      const pay = parseFloat(document.getElementById('task-pay').value) || 500;
+      const skillsRaw = document.getElementById('task-skills').value;
+      const isRecurring = document.getElementById('task-recurring').checked;
+
+      const slotObj = state.slots.find(s => s.id === slotId);
+      const scheduleText = slotObj
+        ? `${isRecurring ? 'Monthly Recurring: ' : ''}${slotObj.label} • ${slotObj.time}`
+        : 'Flexible Schedule';
+
+      const skills = skillsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+      const newTask = {
+        id: Date.now(),
+        title: isRecurring && !title.toLowerCase().includes('recurring') ? `Monthly Recurring: ${title}` : title,
+        business,
+        distance,
+        slotId,
+        scheduleText,
+        pay,
+        skills: skills.length ? skills : ['General Support'],
+        isRecurring,
+        status: 'Open',
+        applicantName: null,
+        studentIsProAtCompletion: false
+      };
+
+      state.tasks.unshift(newTask);
+
+      // Clear title field for convenience
+      document.getElementById('task-title').value = '';
+      document.getElementById('task-recurring').checked = false;
+
+      renderAll();
+      showToast('Micro-Task Published!', `"${newTask.title}" is now live on the Student View feed.`, 'emerald');
+    }
+
+    function acceptApplicant(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.status !== 'Applied') return;
+
+      task.status = 'Accepted';
+      renderAll();
+      showToast('Applicant Accepted!', `Maria Santos is now scheduled for "${task.title}".`, 'emerald');
+    }
+
+    // ---------------------------------------------------------
+    // 6. RENDERING VIEWS
+    // ---------------------------------------------------------
+    function renderStudentView() {
+      // Update Pro Membership Banner
+      const badge = document.getElementById('student-tier-badge');
+      const perkText = document.getElementById('student-tier-perk-text');
+      const toggleBtn = document.getElementById('toggle-student-pro-btn');
+
+      if (state.studentIsPro) {
+        badge.innerHTML = `<i data-lucide="crown" class="w-3.5 h-3.5 text-amber-300"></i> FlexStud Pro Member`;
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400/25 text-amber-200 border border-amber-300/40';
+        perkText.textContent = 'Priority Match Active • 0% Student Fee Boost (Keep 100% Pay)';
+        toggleBtn.textContent = 'Switch to Free Tier';
+        toggleBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold bg-purple-950/60 text-purple-100 border border-white/25 hover:bg-purple-950 transition shrink-0';
+      } else {
+        badge.innerHTML = `Standard Free Tier`;
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/20 text-white border border-white/30';
+        perkText.textContent = 'Standard 8% service fee • Regular task feed access';
+        toggleBtn.textContent = 'Upgrade to FlexStud Pro';
+        toggleBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-purple-700 hover:bg-purple-50 shadow-sm transition shrink-0';
+      }
+
+      // Render Availability Slots
+      const slotsContainer = document.getElementById('availability-slots-container');
+      slotsContainer.innerHTML = state.slots.map(slot => `
+        <button onclick="toggleAvailabilitySlot('${slot.id}')" class="w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
+          slot.active
+            ? 'bg-emerald-50/70 border-emerald-300 text-slate-900'
+            : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+        }">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold ${slot.active ? 'text-emerald-900' : 'text-slate-700'}">${slot.label}</span>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-md ${
+                slot.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200/70 text-slate-600'
+              }">${slot.time}</span>
+            </div>
+            <p class="text-[11px] mt-1 ${slot.active ? 'text-emerald-700' : 'text-slate-400'}">${slot.note}</p>
+          </div>
+          <div class="shrink-0">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              slot.active ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+            }">
+              ${slot.active ? 'Available' : 'Busy'}
+            </span>
+          </div>
+        </button>
+      `).join('');
+
+      // Render Student Applications & Active Tasks
+      const studentTasks = state.tasks.filter(t => t.status !== 'Open');
+      const appsContainer = document.getElementById('student-applications-list');
+
+      if (studentTasks.length === 0) {
+        appsContainer.innerHTML = `
+          <div class="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            <p class="text-xs font-semibold text-slate-600">No active applications yet</p>
+            <p class="text-[11px] text-slate-400 mt-1">Click "Apply Now" on any micro-task to track it here.</p>
+          </div>
+        `;
+      } else {
+        appsContainer.innerHTML = studentTasks.map(task => {
+          const feeRate = state.studentIsPro ? 0 : 0.08;
+          const estimatedNet = task.pay * (1 - feeRate);
+
+          let statusPill = '';
+          let actionBtn = '';
+
+          if (task.status === 'Applied') {
+            statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Applied • Pending Review</span>`;
+            actionBtn = `<span class="text-[11px] text-slate-500 italic">Tip: Accept in Business View</span>`;
+          } else if (task.status === 'Accepted') {
+            statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">Accepted • Ready to Work</span>`;
+            actionBtn = `
+              <button onclick="completeTask(${task.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition inline-flex items-center gap-1">
+                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                Mark Completed
+              </button>
+            `;
+          } else if (task.status === 'Completed') {
+            statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Completed & Paid</span>`;
+            actionBtn = `<span class="text-[11px] font-semibold text-emerald-700">Logged to Ledger ✓</span>`;
+          }
+
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-xs font-bold text-slate-900">${task.title}</h3>
+                  <p class="text-[11px] text-slate-500">${task.business} • Gross: ${formatPHP(task.pay)}</p>
+                </div>
+                ${statusPill}
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                <span class="text-[11px] font-medium text-slate-600">
+                  Est. Net Payout: <strong class="text-slate-900">${formatPHP(estimatedNet)}</strong>
+                  ${state.studentIsPro ? '<span class="text-purple-600 font-semibold">(0% Pro Fee)</span>' : '<span class="text-slate-400">(-8% fee)</span>'}
+                </span>
+                ${actionBtn}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Available Micro-Tasks Feed
+      const onlyFits = document.getElementById('filter-schedule-only').checked;
+      const visibleTasks = state.tasks.filter(t => !onlyFits || isTaskScheduleMatch(t));
+      const feedContainer = document.getElementById('student-tasks-feed');
+
+      if (visibleTasks.length === 0) {
+        feedContainer.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-bold text-slate-800">No tasks match your currently active schedule slots</p>
+            <p class="text-xs text-slate-500 mt-1">Toggle more available days on the left or uncheck "Only show schedule fits".</p>
+          </div>
+        `;
+      } else {
+        feedContainer.innerHTML = visibleTasks.map(task => {
+          const fits = isTaskScheduleMatch(task);
+          const skillsHtml = task.skills.map(skill =>
+            `<span class="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">${skill}</span>`
+          ).join('');
+
+          let ctaHtml = '';
+          if (task.status === 'Open') {
+            ctaHtml = `
+              <button onclick="applyToTask(${task.id})" class="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-sm shadow-purple-200 transition inline-flex items-center gap-1.5">
+                <span>Apply Now</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            `;
+          } else if (task.status === 'Applied') {
+            ctaHtml = `
+              <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                Applied
+              </span>
+            `;
+          } else if (task.status === 'Accepted') {
+            ctaHtml = `
+              <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200 inline-flex items-center gap-1.5">
+                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                Accepted
+              </span>
+            `;
+          } else {
+            ctaHtml = `
+              <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                Completed
+              </span>
+            `;
+          }
+
+          return `
+            <article class="bg-white rounded-2xl border ${fits ? 'border-emerald-200/90' : 'border-slate-200'} p-5 shadow-sm hover:shadow-md transition">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="space-y-1.5">
+                  <!-- Badges Row -->
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${fits ? `
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                        <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                        Fits Your Schedule
+                      </span>
+                    ` : `
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
+                        Outside Toggled Hours
+                      </span>
+                    `}
+
+                    ${task.isRecurring ? `
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">
+                        <i data-lucide="repeat" class="w-3 h-3"></i>
+                        Recurring Monthly Block
+                      </span>
+                    ` : ''}
+
+                    ${state.studentIsPro && fits ? `
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                        <i data-lucide="zap" class="w-3 h-3"></i>
+                        Pro Priority Match
+                      </span>
+                    ` : ''}
+                  </div>
+
+                  <h3 class="text-base font-bold text-slate-900 pt-0.5">${task.title}</h3>
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <span class="font-semibold text-slate-700 flex items-center gap-1">
+                      <i data-lucide="store" class="w-3.5 h-3.5 text-purple-600"></i>
+                      ${task.business}
+                    </span>
+                    <span class="flex items-center gap-1">
+                      <i data-lucide="navigation" class="w-3.5 h-3.5 text-slate-400"></i>
+                      ${task.distance}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Pay Block -->
+                <div class="sm:text-right shrink-0 bg-purple-50/70 sm:bg-transparent px-3 py-2 sm:p-0 rounded-xl">
+                  <p class="text-lg font-extrabold text-purple-700">${formatPHP(task.pay)}</p>
+                  <p class="text-[11px] text-slate-500">${task.isRecurring ? 'Monthly Block Pay' : 'Task Payout'}</p>
+                </div>
+              </div>
+
+              <!-- Schedule & Skills -->
+              <div class="mt-3.5 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-2">
+                  <p class="text-xs font-medium text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-purple-600"></i>
+                    <span>${task.scheduleText}</span>
+                  </p>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${skillsHtml}
+                  </div>
+                </div>
+
+                <div class="shrink-0 self-end sm:self-center">
+                  ${ctaHtml}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // Update Student Top KPI Strip
+      const matchedCount = state.tasks.filter(t => t.status === 'Open' && isTaskScheduleMatch(t)).length;
+      const activeAppsCount = state.tasks.filter(t => t.status === 'Applied' || t.status === 'Accepted').length;
+      const completedStudentTasks = state.tasks.filter(t => t.status === 'Completed');
+      const netEarnings = completedStudentTasks.reduce((sum, t) => {
+        const fee = t.studentIsProAtCompletion ? 0 : t.pay * 0.08;
+        return sum + (t.pay - fee);
+      }, 0);
+
+      document.getElementById('stat-matched-count').textContent = matchedCount;
+      document.getElementById('stat-active-apps').textContent = activeAppsCount;
+      document.getElementById('stat-student-completed').textContent = completedStudentTasks.length;
+      document.getElementById('stat-student-earnings').textContent = formatPHP(netEarnings);
+    }
+
+    function renderBusinessView() {
+      const container = document.getElementById('business-tasks-list');
+      const actionNeededCount = state.tasks.filter(t => t.status === 'Applied' || t.status === 'Accepted').length;
+      document.getElementById('business-badge-count').textContent = actionNeededCount;
+
+      container.innerHTML = state.tasks.map(task => {
+        const fits = isTaskScheduleMatch(task);
+        let statusSection = '';
+
+        if (task.status === 'Open') {
+          statusSection = `
+            <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200/80">
+              <span class="text-xs text-slate-500">Status: <strong class="text-slate-700">Open on Student Feed</strong> (Awaiting applicants)</span>
+              <span class="text-[11px] font-medium text-purple-600">Visible to nearby students</span>
+            </div>
+          `;
+        } else if (task.status === 'Applied') {
+          statusSection = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/80 px-3.5 py-3 rounded-xl border border-amber-200">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-900">Applicant: ${task.applicantName}</span>
+                  ${fits ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Schedule Verified ✓</span>` : ''}
+                </div>
+                <p class="text-[11px] text-amber-800 mt-0.5">4.9 ★ Student Reliability • Verified University ID</p>
+              </div>
+              <button onclick="acceptApplicant(${task.id})" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition shrink-0">
+                Accept Applicant
+              </button>
+            </div>
+          `;
+        } else if (task.status === 'Accepted') {
+          const estFee = task.pay * (state.studentIsPro ? 0.04 : 0.08);
+          statusSection = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-purple-50/80 px-3.5 py-3 rounded-xl border border-purple-200">
+              <div>
+                <span class="text-xs font-bold text-purple-950 block">Assigned to: ${task.applicantName}</span>
+                <span class="text-[11px] text-purple-700 block mt-0.5">Est. Platform Fee upon completion: <strong>${formatPHP(estFee)}</strong></span>
+              </div>
+              <button onclick="completeTask(${task.id})" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition shrink-0 inline-flex items-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                Mark Task Completed
+              </button>
+            </div>
+          `;
+        } else if (task.status === 'Completed') {
+          statusSection = `
+            <div class="flex items-center justify-between bg-emerald-50/80 px-3.5 py-2.5 rounded-xl border border-emerald-200">
+              <span class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                Completed by ${task.applicantName}
+              </span>
+              <span class="text-[11px] font-semibold text-emerald-700">Fee Logged to Revenue Dashboard</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm font-bold text-slate-900">${task.title}</h3>
+                  ${task.isRecurring ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">Recurring Monthly</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${task.scheduleText} • ${task.distance}</p>
+              </div>
+              <span class="text-sm font-extrabold text-slate-900 shrink-0">${formatPHP(task.pay)}</span>
+            </div>
+            ${statusSection}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAdminView() {
+      const totalTasks = state.ledger.length;
+      const grossVolume = state.ledger.reduce((sum, item) => sum + item.grossPay, 0);
+      const feeRevenue = state.ledger.reduce((sum, item) => sum + item.platformFee, 0);
+      const activeSubs = state.baseSubscriptions + (state.studentIsPro ? 1 : 0);
+      const mrr = activeSubs * 199;
+
+      document.getElementById('kpi-completed-tasks').textContent = totalTasks;
+      document.getElementById('kpi-gross-volume').textContent = formatPHP(grossVolume);
+      document.getElementById('kpi-fee-revenue').textContent = formatPHP(feeRevenue);
+      document.getElementById('kpi-subscriptions').textContent = activeSubs;
+      document.getElementById('kpi-subscription-mrr').textContent = `Stream 2: ${formatPHP(mrr)}/mo recurring`;
+
+      const tbody = document.getElementById('admin-ledger-body');
+      tbody.innerHTML = state.ledger.map(row => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-slate-900 text-xs sm:text-sm">${row.taskTitle}</div>
+            <div class="text-[11px] text-slate-500">${row.business} • <span class="font-mono">${row.id}</span></div>
+          </td>
+          <td class="py-3.5 px-4 text-xs font-medium text-slate-700">${row.studentName}</td>
+          <td class="py-3.5 px-4">
+            ${row.isRecurring
+              ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">Recurring Block</span>`
+              : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">One-Time Task</span>`
+            }
+          </td>
+          <td class="py-3.5 px-4 text-right font-semibold text-slate-900 text-xs sm:text-sm">${formatPHP(row.grossPay)}</td>
+          <td class="py-3.5 px-4 text-right text-slate-600 text-xs sm:text-sm">${formatPHP(row.studentPayout)}</td>
+          <td class="py-3.5 px-4 text-right font-bold text-emerald-600 text-xs sm:text-sm">+${formatPHP(row.platformFee)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderStudentView();
+      renderBusinessView();
+      renderAdminView();
+      lucide.createIcons();
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
